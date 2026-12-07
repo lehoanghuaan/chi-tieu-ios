@@ -1,0 +1,98 @@
+name: Build ChiTieu.ipa (Free macOS)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Capacitor dependencies
+        run: npm install
+
+      - name: Generate native iOS project
+        run: |
+          npx cap add ios
+          npx cap sync ios
+          if [ -f ios/App/Podfile ] && [ ! -d ios/App/App.xcworkspace ]; then
+            (cd ios/App && pod install)
+          fi
+
+      - name: Apply custom 1024x1024 AppIcon & Vietnamese display name
+        run: |
+          ICON_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          rm -rf "$ICON_DIR"
+          mkdir -p "$ICON_DIR"
+          cp resources/icon-1024.png "$ICON_DIR/AppIcon-1024.png"
+          cat <<'EOF' > "$ICON_DIR/Contents.json"
+          {
+            "images": [
+              {
+                "filename": "AppIcon-1024.png",
+                "idiom": "universal",
+                "platform": "ios",
+                "size": "1024x1024"
+              }
+            ],
+            "info": {
+              "author": "xcode",
+              "version": 1
+            }
+          }
+          EOF
+          PLIST="ios/App/App/Info.plist"
+          plutil -replace CFBundleDisplayName -string "Chi Tiêu" "$PLIST"
+
+      - name: Build unsigned Release .app with xcodebuild
+        run: |
+          if [ -d ios/App/App.xcworkspace ]; then
+            xcodebuild -workspace ios/App/App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_IDENTITY="" \
+              DEVELOPMENT_TEAM="" \
+              build
+          else
+            xcodebuild -project ios/App/App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_IDENTITY="" \
+              DEVELOPMENT_TEAM="" \
+              build
+          fi
+
+      - name: Package ChiTieu.ipa
+        run: |
+          rm -rf Payload ChiTieu.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry ChiTieu.ipa Payload
+          ls -lh ChiTieu.ipa
+
+      - name: Upload ChiTieu.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChiTieu-iOS-IPA
+          path: ChiTieu.ipa
+          retention-days: 90
