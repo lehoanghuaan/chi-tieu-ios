@@ -1,0 +1,10 @@
+{
+  "appId": "com.daily.chitieu",
+  "appName": "Chi Tiêu",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F2F2F7",
+    "preferredContentMode": "mobile"
+  }
+}

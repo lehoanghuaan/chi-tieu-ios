@@ -1,0 +1,16 @@
+{
+  "name": "chi-tieu-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chi Tiêu — App iOS (.ipa) tự động build miễn phí bằng GitHub Actions",
+  "scripts": {
+    "cap:sync": "npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <title>Chi Tiêu — Ghi chi tiêu siêu tốc</title>
+  <meta name="description" content="Ghi chi tiêu hằng ngày siêu nhanh bằng tiếng Việt, chạy offline trên iPhone.">
+  <meta name="theme-color" content="#10B981">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Chi Tiêu">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="stylesheet" href="./ios-base.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="ios-header">
+      <div class="header-row">
+        <div class="app-brand">
+          <img src="./icon-180.png" alt="Chi Tiêu" class="app-brand-icon">
+          <div>
+            <h1 class="app-title">Chi Tiêu</h1>
+            <div class="app-subtitle">Ghi 1 dòng, xong trong 3 giây</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="btn-auto" type="button" title="Tự động hóa" aria-label="Tự động hóa">⚡</button>
+          <button class="icon-btn" id="btn-budget-quick" type="button" title="Ngân sách tháng" aria-label="Ngân sách tháng">🎯</button>
+          <button class="icon-btn" id="btn-settings" type="button" title="Cài đặt & Sao lưu" aria-label="Cài đặt">⚙️</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <div id="install-tip" class="install-tip hidden"></div>
+
+      <!-- Hero Summary Card -->
+      <section class="hero-card">
+        <div class="hero-top">
+          <span>Tổng chi tháng</span>
+          <div class="hero-month-chip">
+            <button type="button" id="btn-prev-month" aria-label="Tháng trước">‹</button>
+            <span id="month-label" class="tabular">Tháng 12/2026</span>
+            <button type="button" id="btn-next-month" aria-label="Tháng sau">›</button>
+          </div>
+        </div>
+        <div id="hero-expense" class="hero-amount tabular">0đ</div>
+        <div class="hero-stats">
+          <div>
+            <span class="hero-stat-label">Chi hôm nay</span>
+            <span id="hero-today" class="hero-stat-value tabular">0đ</span>
+          </div>
+          <div>
+            <span class="hero-stat-label">Thu nhập tháng</span>
+            <span id="hero-income" class="hero-stat-value tabular">0đ</span>
+          </div>
+        </div>
+        <div id="budget-box" class="budget-wrap hidden">
+          <div class="budget-top">
+            <span id="budget-status-text">Ngân sách</span>
+            <span id="budget-daily-text" class="tabular"></span>
+          </div>
+          <div class="budget-track">
+            <div id="budget-fill" class="budget-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View Switcher -->
+      <div class="segmented" role="tablist">
+        <button type="button" id="tab-list" class="active" role="tab">Sổ chi</button>
+        <button type="button" id="tab-stats" role="tab">Thống kê</button>
+      </div>
+
+      <!-- LIST VIEW -->
+      <div id="view-list" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="search-box" id="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="search" id="search-input" placeholder="Tìm món chi, ghi chú (không cần dấu)..." autocomplete="off">
+          <button type="button" class="search-clear" id="search-clear" aria-label="Xóa tìm kiếm">✕</button>
+        </div>
+
+        <div class="pill-scroll" id="category-filter-bar"></div>
+        <div id="tx-list-container" style="display:flex;flex-direction:column;gap:14px;"></div>
+      </div>
+
+      <!-- STATS VIEW -->
+      <div id="view-stats" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <section class="card">
+          <div class="section-label" style="margin-bottom:12px;">
+            <span>Cơ cấu chi tiêu tháng</span>
+            <span id="stats-count" class="tabular"></span>
+          </div>
+          <div id="donut-container"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-label" style="margin-bottom:12px;">
+            <span>Chi tiết theo danh mục</span>
+          </div>
+          <div id="cat-breakdown" class="cat-bar-list"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-label" style="margin-bottom:4px;">
+            <span>7 ngày gần nhất</span>
+            <span id="week-avg" class="tabular"></span>
+          </div>
+          <div id="week-chart" class="week-chart"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Bottom Thumb-Zone Quick Input -->
+    <div class="composer-dock">
+      <div id="quick-chips" class="quick-chips"></div>
+
+      <div id="parse-preview" class="parse-preview hidden">
+        <div class="parse-preview-left">
+          <button type="button" id="preview-cat-btn" class="parse-cat-btn"></button>
+          <span id="preview-note" class="parse-note-preview"></span>
+        </div>
+        <span id="preview-amount" class="parse-amt-preview tabular"></span>
+      </div>
+
+      <form id="quick-form" class="composer-row" autocomplete="off">
+        <button type="button" id="btn-type-toggle" class="type-toggle" title="Đổi Chi / Thu">Chi</button>
+        <input
+          type="text"
+          id="quick-input"
+          class="composer-input"
+          placeholder='VD: "cf 35k", "xăng 70", hoặc dán SMS ngân hàng'
+          enterkeyhint="send"
+        >
+        <button type="submit" id="btn-send" class="send-btn" disabled aria-label="Lưu">↑</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Transaction Sheet -->
+  <div id="sheet-edit" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title">Chỉnh sửa khoản chi</h2>
+        <button type="button" class="icon-btn" id="close-edit">✕</button>
+      </div>
+      <form id="edit-form">
+        <input type="hidden" id="edit-id">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="edit-type">Loại</label>
+            <select id="edit-type" class="form-control">
+              <option value="expense">Chi tiêu</option>
+              <option value="income">Thu nhập</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-date">Ngày</label>
+            <input type="date" id="edit-date" class="form-control" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit-amount">Số tiền (VNĐ)</label>
+          <input type="number" id="edit-amount" class="form-control tabular" inputmode="numeric" min="1" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit-note">Nội dung</label>
+          <input type="text" id="edit-note" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Danh mục</label>
+          <div id="edit-cat-grid" class="cat-grid"></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:16px;">
+          <button type="button" id="btn-delete-tx" class="btn btn-danger-soft" style="flex:1;">Xóa</button>
+          <button type="submit" class="btn btn-primary" style="flex:2;">Lưu thay đổi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Category Override Sheet -->
+  <div id="sheet-cat-pick" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title">Chọn danh mục</h2>
+        <button type="button" class="icon-btn" id="close-cat-pick">✕</button>
+      </div>
+      <div id="pick-cat-grid" class="cat-grid"></div>
+    </div>
+  </div>
+
+  <!-- Automation Sheet (Auto-Recurring + iPhone Shortcuts + Bank SMS) -->
+  <div id="sheet-auto" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title">⚡ Tự động hóa Chi Tiêu</h2>
+        <button type="button" class="icon-btn" id="close-auto">✕</button>
+      </div>
+
+      <div class="segmented" style="margin-bottom:14px;">
+        <button type="button" id="auto-tab-recurring" class="active">Chi cố định hàng tháng</button>
+        <button type="button" id="auto-tab-shortcuts">iPhone Shortcuts & SMS</button>
+      </div>
+
+      <!-- Auto-Recurring Tab -->
+      <div id="auto-panel-recurring" style="display:flex;flex-direction:column;gap:12px;">
+        <div style="font-size:13px;color:var(--text-secondary);line-height:1.45;">
+          Cài 1 lần các khoản cố định (tiền nhà, Wi-Fi, gửi xe...). Mỗi tháng tới đúng ngày, app sẽ <b>tự động ghi vào sổ</b> cho bạn.
+        </div>
+
+        <form id="recurring-form" style="display:flex;flex-direction:column;gap:10px;background:var(--surface-2);padding:12px;border-radius:14px;border:0.5px solid var(--border);">
+          <div class="form-row">
+            <div>
+              <label class="form-label" for="rec-note">Tên khoản chi</label>
+              <input type="text" id="rec-note" class="form-control" placeholder="VD: Tiền nhà, Internet..." required>
+            </div>
+            <div>
+              <label class="form-label" for="rec-amount">Số tiền (VNĐ)</label>
+              <input type="number" id="rec-amount" class="form-control tabular" inputmode="numeric" placeholder="4500000" min="1" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label class="form-label" for="rec-day">Tự ghi vào ngày (1–28)</label>
+              <input type="number" id="rec-day" class="form-control tabular" inputmode="numeric" min="1" max="28" value="5" required>
+            </div>
+            <div>
+              <label class="form-label" for="rec-cat">Danh mục</label>
+              <select id="rec-cat" class="form-control">
+                <option value="bills">⚡ Hóa đơn</option>
+                <option value="family">🏠 Gia đình</option>
+                <option value="transport">⛽ Di chuyển</option>
+                <option value="food">🍜 Ăn uống</option>
+                <option value="health">💊 Sức khỏe</option>
+                <option value="fun">🎬 Giải trí</option>
+                <option value="other">📦 Khác</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm btn-block">＋ Thêm khoản tự động hàng tháng</button>
+        </form>
+
+        <div id="recurring-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+
+      <!-- iPhone Shortcuts & Bank SMS Tab -->
+      <div id="auto-panel-shortcuts" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="recipe-box">
+          <strong>🔗 Link tự động ghi cho Apple Shortcuts:</strong>
+          <div class="url-copy-box" style="margin-top:8px;">
+            <code id="shortcut-url-code"></code>
+            <button type="button" id="btn-copy-shortcut-url" class="btn btn-primary btn-sm" style="padding:5px 10px;font-size:12px;">Sao chép</button>
+          </div>
+        </div>
+
+        <div class="recipe-box">
+          <strong>🎙️ 1. Chạm 2 lần mặt lưng / Siri để ghi không cần mở app:</strong>
+          <ol>
+            <li>Mở app <b>Phím tắt (Shortcuts)</b> trên iPhone → bấm <b>+</b>.</li>
+            <li>Thêm tác vụ <b>Đọc chính tả (Dictate Text)</b> hoặc <b>Hỏi nhập liệu (Ask for Input)</b>.</li>
+            <li>Thêm <b>Mã hóa URL (URL Encode)</b> cho kết quả bước 2.</li>
+            <li>Thêm <b>Mở URL (Open URLs)</b>: dán link phía trên rồi ghép ngay biến <i>Văn bản đã mã hóa URL</i> vào cuối.</li>
+            <li>Vào <b>Cài đặt iPhone → Trợ năng → Cảm ứng → Chạm vào mặt sau → Chạm hai lần</b> → chọn Phím tắt vừa tạo!</li>
+          </ol>
+        </div>
+
+        <div class="recipe-box">
+          <strong>🏦 2. Tự đọc tin nhắn SMS biến động số dư ngân hàng:</strong>
+          <ol>
+            <li>Trong <b>Phím tắt → Tự động hóa → + → Tin nhắn</b>: nhập chữ <b>VND</b> ở mục "Tin nhắn chứa", chọn <b>Chạy ngay lập tức</b>.</li>
+            <li>Thêm <b>Mã hóa URL</b> cho <i>Đầu vào phím tắt</i> (nội dung SMS) → thêm <b>Mở URL</b> ghép vào cuối link trên.</li>
+            <li>App tự tách số tiền giao dịch (tự bỏ qua số dư & số tài khoản) và tự phân loại danh mục!</li>
+          </ol>
+        </div>
+
+        <div class="recipe-box">
+          <strong>🧪 Thử dán tin nhắn ngân hàng ngay:</strong>
+          <textarea id="sms-test-input" class="form-control" rows="3" style="margin-top:8px;font-size:13.5px;" placeholder="Dán thử tin nhắn VCB/TCB/MB/MoMo vào đây..."></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button type="button" id="btn-sms-sample" class="btn btn-secondary btn-sm" style="flex:1;">Điền SMS mẫu</button>
+            <button type="button" id="btn-sms-parse" class="btn btn-primary btn-sm" style="flex:1;">Tự tách & Lưu thử</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Backup Sheet -->
+  <div id="sheet-settings" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 class="sheet-title">Cài đặt & Sao lưu</h2>
+        <button type="button" class="icon-btn" id="close-settings">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="budget-input">Ngân sách chi tiêu hàng tháng (VNĐ — để trống nếu không đặt)</label>
+        <div style="display:flex;gap:8px;">
+          <input type="number" id="budget-input" class="form-control tabular" inputmode="numeric" placeholder="VD: 8000000">
+          <button type="button" id="btn-save-budget" class="btn btn-primary">Lưu</button>
+        </div>
+      </div>
+
+      <div class="settings-list">
+        <button type="button" class="settings-item" id="btn-theme">
+          <div class="settings-item-left">
+            <span class="settings-item-icon">🌗</span>
+            <div>
+              <span class="settings-item-title">Giao diện Sáng / Tối</span>
+              <span class="settings-item-desc" id="theme-status">Tự động</span>
+            </div>
+          </div>
+          <span>›</span>
+        </button>
+
+        <button type="button" class="settings-item" id="btn-backup-json">
+          <div class="settings-item-left">
+            <span class="settings-item-icon">💾</span>
+            <div>
+              <span class="settings-item-title">Sao lưu dữ liệu (File JSON)</span>
+              <span class="settings-item-desc" id="last-backup-label">Chưa sao lưu lần nào</span>
+            </div>
+          </div>
+          <span>›</span>
+        </button>
+
+        <button type="button" class="settings-item" id="btn-restore-json">
+          <div class="settings-item-left">
+            <span class="settings-item-icon">📂</span>
+            <div>
+              <span class="settings-item-title">Khôi phục từ file sao lưu</span>
+              <span class="settings-item-desc">Nhập lại file .json đã lưu vào iPhone</span>
+            </div>
+          </div>
+          <span>›</span>
+        </button>
+        <input type="file" id="restore-file-input" accept=".json,application/json" class="hidden">
+
+        <button type="button" class="settings-item" id="btn-export-csv">
+          <div class="settings-item-left">
+            <span class="settings-item-icon">📊</span>
+            <div>
+              <span class="settings-item-title">Xuất bảng tính CSV</span>
+              <span class="settings-item-desc">Mở trực tiếp bằng Excel / Apple Numbers</span>
+            </div>
+          </div>
+          <span>›</span>
+        </button>
+
+        <button type="button" class="settings-item" id="btn-clear-all" style="color:var(--danger);">
+          <div class="settings-item-left">
+            <span class="settings-item-icon">🗑️</span>
+            <div>
+              <span class="settings-item-title">Xóa toàn bộ dữ liệu</span>
+              <span class="settings-item-desc">Nên sao lưu trước khi xóa</span>
+            </div>
+          </div>
+          <span>›</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./core.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
